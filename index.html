@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anotador de Perinola</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --gold: #facc15;
+      --danger: #f87171;
+      --success: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.4;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #334155;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid rgba(51, 65, 85, 0.6);
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: none;
+    }
+
+    thead th {
+      background: var(--surface-2);
+      vertical-align: middle;
+    }
+
+    th.cat-col,
+    td.cat-col {
+      text-align: left;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.45);
+      min-width: 170px;
+    }
+
+    thead th.cat-col {
+      background: var(--surface-2);
+    }
+
+    .round-row-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .remove-round {
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      border-radius: 5px;
+    }
+
+    .remove-round:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .player-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .player-name-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: center;
+      width: 115px;
+      padding: 3px 6px;
+    }
+
+    .player-name-input:hover,
+    .player-name-input:focus {
+      border-color: var(--border);
+      background: var(--bg);
+      outline: none;
+    }
+
+    .remove-player {
+      padding: 2px 6px;
+      font-size: 0.75rem;
+      line-height: 1.2;
+      border-radius: 5px;
+      color: var(--muted);
+    }
+
+    .remove-player:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .leader-badge {
+      font-size: 0.75rem;
+      color: var(--gold);
+      font-weight: 600;
+      min-height: 16px;
+    }
+
+    td.score-cell {
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      font-size: 1rem;
+      min-width: 105px;
+    }
+
+    td.score-cell:hover {
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    td.score-cell.empty {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    td.score-cell.positive {
+      color: var(--success);
+    }
+
+    td.score-cell.negative {
+      color: var(--danger);
+    }
+
+    tfoot td {
+      background: var(--surface-2);
+      font-weight: 800;
+      font-size: 1.1rem;
+      border-bottom: none;
+    }
+
+    tfoot td.leader-cell {
+      color: var(--gold);
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 380px;
+      padding: 18px;
+    }
+
+    .modal-title {
+      margin: 0 0 4px;
+      font-size: 1.1rem;
+    }
+
+    .modal-sub {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .option-btn {
+      padding: 10px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .option-btn.pos {
+      color: var(--success);
+    }
+
+    .option-btn.neg {
+      color: var(--danger);
+    }
+
+    .custom-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .custom-row input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 0.95rem;
+    }
+
+    .custom-row input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rules-note {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Anotador de Perinola</h1>
+        <div class="subtitle">Haz clic en cada casillero para anotar puntos o fichas de cada jugador.</div>
+      </div>
+      <div class="controls">
+        <button id="addRoundBtn" type="button" class="primary">+ Partida / Ronda</button>
+        <button id="addPlayerBtn" type="button">+ Jugador</button>
+        <button id="resetScoresBtn" type="button">Limpiar puntajes</button>
+        <button id="resetAllBtn" type="button" class="danger">Nueva planilla</button>
+      </div>
+    </header>
+
+    <div class="table-wrap">
+      <table id="perinolaTable">
+        <thead>
+          <tr id="headerRow">
+            <th class="cat-col">Partida / Ronda</th>
+          </tr>
+        </thead>
+        <tbody id="bodyRows"></tbody>
+        <tfoot>
+          <tr id="totalRow">
+            <td class="cat-col">TOTAL</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <p class="rules-note">
+      Anota valores positivos (+1, +2, etc.), negativos (-1, -2, etc.) o 0 en cada ronda.
+      La fila TOTAL suma verticalmente los puntajes de cada jugador.
+    </p>
+  </div>
+
+  <div id="modalBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle" class="modal-title">Anotar puntaje</h2>
+      <p id="modalSub" class="modal-sub"></p>
+
+      <div class="options-grid" id="quickOptions">
+        <button type="button" class="option-btn pos" data-val="1">+1</button>
+        <button type="button" class="option-btn pos" data-val="2">+2</button>
+        <button type="button" class="option-btn neg" data-val="-1">-1</button>
+        <button type="button" class="option-btn neg" data-val="-2">-2</button>
+        <button type="button" class="option-btn" data-val="0">0</button>
+        <button type="button" class="option-btn pos" data-val="5">+5</button>
+      </div>
+
+      <form id="customForm" class="custom-row">
+        <input id="customInput" type="number" step="1" placeholder="Otro numero (ej. 10 o -4)" />
+        <button type="submit" class="primary">Anotar</button>
+      </form>
+
+      <div class="modal-footer">
+        <button type="button" id="clearCellBtn" style="color: var(--muted);">Vaciar casillero</button>
+        <button type="button" id="cancelModalBtn">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "perinola_scoreboard_v4";
+      var idCounter = 1;
+
+      function generateId() {
+        idCounter += 1;
+        return "id_" + Date.now() + "_" + idCounter;
+      }
+
+      function createRounds(count) {
+        var list = [];
+        for (var i = 0; i < count; i += 1) {
+          list.push({ id: generateId(), label: "Partida " + (i + 1) });
+        }
+        return list;
+      }
+
+      function defaultState() {
+        return {
+          rounds: createRounds(10),
+          players: [
+            { id: generateId(), name: "Jugador 1", scores: {} },
+            { id: generateId(), name: "Jugador 2", scores: {} },
+            { id: generateId(), name: "Jugador 3", scores: {} }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          var parsed = JSON.parse(raw);
+          if (
+            !parsed ||
+            !Array.isArray(parsed.players) ||
+            parsed.players.length === 0 ||
+            !Array.isArray(parsed.rounds) ||
+            parsed.rounds.length === 0
+          ) {
+            return defaultState();
+          }
+          return parsed;
+        } catch (err) {
+          return defaultState();
+        }
+      }
+
+      var state = loadState();
+      var activeCell = null;
+
+      var headerRow = document.getElementById("headerRow");
+      var bodyRows = document.getElementById("bodyRows");
+      var totalRow = document.getElementById("totalRow");
+      var modalBackdrop = document.getElementById("modalBackdrop");
+      var modalTitle = document.getElementById("modalTitle");
+      var modalSub = document.getElementById("modalSub");
+      var customInput = document.getElementById("customInput");
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {}
+      }
+
+      function getPlayerTotal(player) {
+        var sum = 0;
+        for (var i = 0; i < state.rounds.length; i += 1) {
+          var round = state.rounds[i];
+          var val = player.scores[round.id];
+          if (typeof val === "number" && !isNaN(val)) {
+            sum += val;
+          }
+        }
+        return sum;
+      }
+
+      function getLeaderIds() {
+        var hasAnyScore = false;
+        for (var i = 0; i < state.players.length; i += 1) {
+          if (Object.keys(state.players[i].scores).length > 0) {
+            hasAnyScore = true;
+            break;
+          }
+        }
+        var leaders = {};
+        if (!hasAnyScore) return leaders;
+
+        var maxTotal = -Infinity;
+        var totals = [];
+        for (var j = 0; j < state.players.length; j += 1) {
+          var t = getPlayerTotal(state.players[j]);
+          totals.push({ id: state.players[j].id, total: t });
+          if (t > maxTotal) maxTotal = t;
+        }
+        for (var k = 0; k < totals.length; k += 1) {
+          if (totals[k].total === maxTotal) {
+            leaders[totals[k].id] = true;
+          }
+        }
+        return leaders;
+      }
+
+      function formatCellDisplay(val) {
+        if (typeof val !== "number" || isNaN(val)) {
+          return { text: "-", className: "empty" };
+        }
+        if (val > 0) return { text: "+" + val, className: "positive" };
+        if (val < 0) return { text: String(val), className: "negative" };
+        return { text: "0", className: "" };
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function render() {
+        saveState();
+        var leaders = getLeaderIds();
+
+        headerRow.innerHTML = '<th class="cat-col">Partida / Ronda</th>';
+        for (var pIdx = 0; pIdx < state.players.length; pIdx += 1) {
+          var player = state.players[pIdx];
+          var th = document.createElement("th");
+          var isLeader = Boolean(leaders[player.id]);
+          var removeBtnHtml =
+            state.players.length > 1
+              ? '<button type="button" class="remove-player" title="Quitar jugador" data-remove-id="' +
+                escapeHtml(player.id) +
+                '">x</button>'
+              : "";
+
+          th.innerHTML =
+            '<div class="player-header">' +
+            '<div class="player-top">' +
+            '<input class="player-name-input" type="text" value="' +
+            escapeHtml(player.name) +
+            '" aria-label="Nombre del jugador ' +
+            (pIdx + 1) +
+            '" data-player-id="' +
+            escapeHtml(player.id) +
+            '" />' +
+            removeBtnHtml +
+            "</div>" +
+            '<div class="leader-badge">' +
+            (isLeader ? "Lider" : "") +
+            "</div>" +
+            "</div>";
+          headerRow.appendChild(th);
+        }
+
+        bodyRows.innerHTML = "";
+        for (var rIdx = 0; rIdx < state.rounds.length; rIdx += 1) {
+          (function (round, roundNum) {
+            var tr = document.createElement("tr");
+            var removeRoundHtml =
+              state.rounds.length > 1
+                ? '<button type="button" class="remove-round" title="Eliminar fila" data-remove-round="' +
+                  escapeHtml(round.id) +
+                  '">x</button>'
+                : "";
+
+            tr.innerHTML =
+              '<td class="cat-col">' +
+              '<div class="round-row-inner">' +
+              "<span>Partida " +
+              roundNum +
+              "</span>" +
+              removeRoundHtml +
+              "</div>" +
+              "</td>";
+
+            for (var cIdx = 0; cIdx < state.players.length; cIdx += 1) {
+              (function (pl) {
+                var val = pl.scores[round.id];
+                var display = formatCellDisplay(val);
+                var td = document.createElement("td");
+                td.className = "score-cell " + display.className;
+                td.textContent = display.text;
+                td.addEventListener("click", function () {
+                  openModal(pl.id, round.id, roundNum);
+                });
+                tr.appendChild(td);
+              })(state.players[cIdx]);
+            }
+
+            bodyRows.appendChild(tr);
+          })(state.rounds[rIdx], rIdx + 1);
+        }
+
+        totalRow.innerHTML = '<td class="cat-col">TOTAL</td>';
+        for (var tIdx = 0; tIdx < state.players.length; tIdx += 1) {
+          var plTotal = state.players[tIdx];
+          var total = getPlayerTotal(plTotal);
+          var tdTotal = document.createElement("td");
+          tdTotal.textContent = total > 0 ? "+" + total : String(total);
+          if (leaders[plTotal.id]) {
+            tdTotal.className = "leader-cell";
+          }
+          totalRow.appendChild(tdTotal);
+        }
+
+        var nameInputs = document.querySelectorAll(".player-name-input");
+        for (var i = 0; i < nameInputs.length; i += 1) {
+          nameInputs[i].addEventListener("change", function (e) {
+            var pid = e.target.getAttribute("data-player-id");
+            for (var j = 0; j < state.players.length; j += 1) {
+              if (state.players[j].id === pid) {
+                state.players[j].name = e.target.value.trim() || "Jugador";
+                render();
+                break;
+              }
+            }
+          });
+        }
+
+        var removePlayerBtns = document.querySelectorAll(".remove-player");
+        for (var k = 0; k < removePlayerBtns.length; k += 1) {
+          removePlayerBtns[k].addEventListener("click", function (e) {
+            if (state.players.length <= 1) return;
+            var pid = e.target.getAttribute("data-remove-id");
+            var nextPlayers = [];
+            for (var m = 0; m < state.players.length; m += 1) {
+              if (state.players[m].id !== pid) {
+                nextPlayers.push(state.players[m]);
+              }
+            }
+            state.players = nextPlayers;
+            render();
+          });
+        }
+
+        var removeRoundBtns = document.querySelectorAll(".remove-round");
+        for (var n = 0; n < removeRoundBtns.length; n += 1) {
+          removeRoundBtns[n].addEventListener("click", function (e) {
+            if (state.rounds.length <= 1) return;
+            var rid = e.target.getAttribute("data-remove-round");
+            var nextRounds = [];
+            for (var q = 0; q < state.rounds.length; q += 1) {
+              if (state.rounds[q].id !== rid) {
+                nextRounds.push(state.rounds[q]);
+              }
+            }
+            state.rounds = nextRounds;
+            for (var s = 0; s < state.players.length; s += 1) {
+              delete state.players[s].scores[rid];
+            }
+            render();
+          });
+        }
+      }
+
+      function openModal(playerId, roundId, roundNumber) {
+        var targetPlayer = null;
+        for (var i = 0; i < state.players.length; i += 1) {
+          if (state.players[i].id === playerId) {
+            targetPlayer = state.players[i];
+            break;
+          }
+        }
+        if (!targetPlayer) return;
+
+        activeCell = { playerId: playerId, roundId: roundId };
+        modalTitle.textContent = "Partida " + roundNumber + " - " + targetPlayer.name;
+        modalSub.textContent = "Elige un valor rapido o escribe uno:";
+        customInput.value = "";
+        modalBackdrop.className = "backdrop open";
+        window.setTimeout(function () {
+          customInput.focus();
+        }, 30);
+      }
+
+      function closeModal() {
+        activeCell = null;
+        modalBackdrop.className = "backdrop";
+      }
+
+      function applyScore(valueOrNull) {
+        if (!activeCell) return;
+        for (var i = 0; i < state.players.length; i += 1) {
+          if (state.players[i].id === activeCell.playerId) {
+            if (valueOrNull === null) {
+              delete state.players[i].scores[activeCell.roundId];
+            } else {
+              state.players[i].scores[activeCell.roundId] = valueOrNull;
+            }
+            break;
+          }
+        }
+        closeModal();
+        render();
+      }
+
+      var quickBtns = document.querySelectorAll("#quickOptions button");
+      for (var b = 0; b < quickBtns.length; b += 1) {
+        quickBtns[b].addEventListener("click", function () {
+          var val = Number(this.getAttribute("data-val"));
+          if (!isNaN(val)) {
+            applyScore(val);
+          }
+        });
+      }
+
+      document.getElementById("customForm").addEventListener("submit", function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        if (customInput.value.replace(/^\s+|\s+$/g, "") === "") return;
+        var val = Number(customInput.value);
+        if (isNaN(val)) return;
+        applyScore(val);
+      });
+
+      document.getElementById("clearCellBtn").addEventListener("click", function () {
+        applyScore(null);
+      });
+
+      document.getElementById("cancelModalBtn").addEventListener("click", closeModal);
+
+      modalBackdrop.addEventListener("click", function (e) {
+        if (e.target === modalBackdrop) closeModal();
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeModal();
+      });
+
+      document.getElementById("addRoundBtn").addEventListener("click", function () {
+        state.rounds.push({
+          id: generateId(),
+          label: "Partida " + (state.rounds.length + 1)
+        });
+        render();
+      });
+
+      document.getElementById("addPlayerBtn").addEventListener("click", function () {
+        var nextNum = state.players.length + 1;
+        state.players.push({
+          id: generateId(),
+          name: "Jugador " + nextNum,
+          scores: {}
+        });
+        render();
+      });
+
+      document.getElementById("resetScoresBtn").addEventListener("click", function () {
+        for (var i = 0; i < state.players.length; i += 1) {
+          state.players[i].scores = {};
+        }
+        render();
+      });
+
+      document.getElementById("resetAllBtn").addEventListener("click", function () {
+        state = defaultState();
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
